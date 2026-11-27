@@ -1,6 +1,4 @@
 # Project for 02-120 Programming For Scientists
 
-
-Notes:
-Alkalinity is 2300 micromoles per kilogram everywhere. 
-Aragonite solubility constant = 6.46 × 10⁻⁷ mol² kg⁻² at 25oC per Mucci (1983).
+This project builds on Orr et al. (2005). Titled "Anthropogenic ocean acidification over the twenty-first century and its impact on calcifying organisms", the paper predicts that rising carbon dioxide levels in the atmosphere will fatally threaten marine organisms that build shells using aragonite. Dissolved CO₂ depletes carbonate ions in the oceans, reducing the amount of CaCO₃ available. 
+The extent of the aragonite depletion effect depends highly on temperature as cold waters can dissolve more carbon dioxide. Upwelling of deep water in polar waters, which typically contain high concentrations of carbon dioxide, further contribute to a greater risk for marine life at the poles. The paper predicts that aragonite saturation, denoted by Ω, will fall below levels needed to support life in polar waters within 50 years. 

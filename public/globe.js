@@ -636,7 +636,8 @@ var OceanGlobe = (function () {
       if (noAlkEl) noAlkEl.hidden = !(state.layer === "alkalinity" || (isOmega && useLocal()));
       if (!layer) return;
       legendTitle.textContent = isOmega
-        ? "Aragonite saturation Ω at " + Math.round(currentCo2()) + " ppm CO₂" + (useLocal() ? ", GLODAP alkalinity" : "")
+        ? "Aragonite saturation Ω at " + Math.round(currentCo2()) + " ppm CO₂" + (useLocal() ? ", GLODAP alkalinity"
+          : wantLocal() && grids ? (alkFailed ? ", fixed alkalinity (GLODAP data couldn't be loaded)" : ", fixed alkalinity (GLODAP data loading)") : "")
         : layer.label + " (" + layer.unit + ")";
       legendBar.style.background = "linear-gradient(to right, " + layer.stops.join(", ") + ")";
       legendTicks.textContent = "";

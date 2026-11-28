@@ -493,7 +493,8 @@ assert 'id="co2-pick-estimate"' in page and re.search(r'<a id="co2-pick-link" hr
 assert '<a href="#co2-title">Go to the graph</a>' in page and "0.5 ppm below NOAA" in page
 explore = page[page.index('<div class="explore">'):]
 assert explore.index('class="card globe-card"') < explore.index('class="card co2-card"'), "the globe comes first (left), the graph second (right)"
-assert re.search(r"@media \(min-width: [\d.]+rem\) \{ \.explore \{ grid-template-columns: 1fr 1fr; max-width: none; \} \}", page), "two columns on wide screens"
+wide = re.search(r"@media \(min-width: [\d.]+rem\) \{(.*?)\n    \}", page, re.S)
+assert wide and ".explore { grid-template-columns: 1fr 1fr; max-width: none; }" in wide.group(1), "two columns on wide screens"
 assert re.search(r'<script src="/co2chart\.js" defer onerror="[^"]+"></script>', page)
 W_js, H_js = (int(re.search(rf'var W = (\d+), H = (\d+);', js).group(k)) for k in (1, 2))
 assert f'viewBox="0 0 {W_js} {H_js}"' in page, "the page's graph size must match co2chart.js"

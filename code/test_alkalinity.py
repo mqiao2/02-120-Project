@@ -287,12 +287,12 @@ P = run_js("""
 
   var slow = makeEnv(sources, { canvasWidth: 240, alkFetch: "manual", useAlk: true }); slow.start(); slow.run();
   out.slowButton = slow.radio("alkalinity").disabled; out.slowPickRefused = slow.pick("alkalinity");
-  slow.pick("omega"); slow.run(); out.slowDesc = slow.description.textContent;
+  slow.pick("omega"); slow.run(); out.slowDesc = slow.description.textContent; out.slowTitle = slow.legendTitle.textContent;
   slow.releaseAlk(); slow.run();
   out.slowAfter = { desc: slow.description.textContent, title: slow.legendTitle.textContent, button: slow.radio("alkalinity").disabled, errors: slow.errors };
   var gone = makeEnv(sources, { canvasWidth: 240, alkFetch: "reject", useAlk: true }); gone.start(); gone.run();
   gone.pick("omega"); gone.run(); go(gone, VM); gone.tap(MEAS[0], MEAS[1]);
-  out.gone = { button: gone.radio("alkalinity").disabled, desc: gone.description.textContent, msg: msg(gone).text, alk: gone.sliders.alk.value, errors: gone.errors };
+  out.gone = { button: gone.radio("alkalinity").disabled, desc: gone.description.textContent, title: gone.legendTitle.textContent, msg: msg(gone).text, alk: gone.sliders.alk.value, errors: gone.errors };
   var bad = makeEnv(sources, { canvasWidth: 240, alkFetch: "shape" }); bad.start(); bad.run();
   out.badShape = { button: bad.radio("alkalinity").disabled, errors: bad.errors };
   var late = makeEnv(sources, { canvasWidth: 240, fetch: "manual" }); late.start(); late.releaseData(); late.run();   // alkalinity first, then the ocean data
@@ -362,12 +362,14 @@ assert "alkalinity" not in P["early2"]["text"] and P["early2"]["alk"] == "2300",
 print("ok  a spot clicked while the alkalinity file loads says so, and gets its value when the file arrives (unless the box was cleared)")
 assert P["slowButton"] is True and P["slowPickRefused"] is False
 assert P["slowDesc"].endswith(" The alkalinity data is still loading, so for now this uses the fixed 2300 µmol/kg."), P["slowDesc"]
+assert P["slowTitle"] == "Aragonite saturation Ω at 425 ppm CO₂, fixed alkalinity (GLODAP data loading)", P["slowTitle"]   # visible, not in a drop-down
 sa = P["slowAfter"]
 assert sa["desc"].startswith("At 425 ppm CO₂ with each spot's own alkalinity (GLODAP)") and sa["title"].endswith(", GLODAP alkalinity"), sa
 assert sa["button"] is False and sa["errors"] == [], sa
 gn = P["gone"]
 assert gn["button"] is True and gn["errors"] == [] and gn["alk"] == "2300", gn
 assert gn["desc"].endswith(" The alkalinity data couldn't be loaded, so this uses the fixed 2300 µmol/kg."), gn
+assert gn["title"] == "Aragonite saturation Ω at 425 ppm CO₂, fixed alkalinity (GLODAP data couldn't be loaded)", gn
 assert "The alkalinity data couldn't be loaded, so the calculator uses 2300 µmol/kg." in gn["msg"], gn
 assert P["badShape"] == {"button": True, "errors": []} and P["alkFirst"] == {"button": False, "errors": []}, (P["badShape"], P["alkFirst"])
 rs = P["restored"]

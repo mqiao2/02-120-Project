@@ -26,9 +26,38 @@
     }
     main { max-width: 72rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
     .top { max-width: 36rem; margin: 0 auto; }
-    /* below the calculator: the globe on the left, the CO2 graph on the right (stacked on narrow screens) */
-    .explore { display: grid; gap: 1.5rem; margin-top: 2rem; align-items: start; max-width: 36rem; }
-    @media (min-width: 62rem) { .explore { grid-template-columns: 1fr 1fr; max-width: none; } }
+    /* the comparison with Orr et al. on the left of the calculator; below them, the globe on the left and the
+       CO2 graph on the right. On narrow screens everything is one column, calculator first. */
+    .intro, .explore { display: grid; gap: 1.5rem; align-items: start; max-width: 36rem; margin: 0 auto; }
+    .explore { margin-top: 2rem; }
+    .intro { grid-template-areas: "calc" "orr"; }
+    .calc-col { grid-area: calc; min-width: 0; }
+    .orr-card { grid-area: orr; min-width: 0; }
+    @media (min-width: 62rem) {
+      .intro { grid-template-columns: 1fr 1fr; grid-template-areas: "orr calc"; max-width: none; }
+      .explore { grid-template-columns: 1fr 1fr; max-width: none; }
+      .top { max-width: none; }
+    }
+    /* longer explanations sit behind a "drop-down" so the page stays simple */
+    details.more { margin: 1rem 0 0; }
+    details.more > summary {
+      cursor: pointer; font-weight: 600; color: var(--accent); width: fit-content;
+      padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+    }
+    details.more > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    details.more[open] > summary { margin-bottom: .25rem; }
+    details.more .note:first-of-type, details.more .hint:first-of-type { margin-top: .5rem; }
+    .orr-card h2 { font-size: 1.25rem; line-height: 1.3; margin: 0 0 .25rem; }
+    .orr-table { width: 100%; border-collapse: collapse; margin: 1rem 0 .5rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+    .orr-table caption { text-align: left; font-weight: 600; margin-bottom: .25rem; }
+    .orr-table th, .orr-table td { padding: .35rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .orr-table thead th { text-align: right; color: var(--muted); font-weight: 600; }
+    .orr-table thead th:first-child, .orr-table tbody th { text-align: left; font-weight: 400; }
+    .orr-table td { text-align: right; white-space: nowrap; }
+    .orr-summary { margin: .75rem 0 0; font-weight: 600; }
+    .orr-sub { font-size: 1.0625rem; line-height: 1.3; margin: 1.75rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+    .table-scroll { overflow-x: auto; }
+    @media (max-width: 24rem) { .orr-table { font-size: .8125rem; } .orr-table th, .orr-table td { padding: .3rem .2rem; } }
     h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem; }
     .lede { color: var(--muted); margin: 0 0 1.5rem; }
     .card {
@@ -154,7 +183,10 @@
     <p class="lede">Slide the controls to see how air CO₂, temperature and salinity change
       the pH of surface seawater and whether it is corrosive to aragonite, the mineral
       in many shells.</p>
+    </div>
 
+    <div class="intro">
+    <div class="calc-col">
     <div class="card" id="calculator" role="region" aria-label="Calculator">
       <div class="control">
         <label for="co2">Atmospheric CO₂ <span id="co2-out" class="value-out" aria-hidden="true"></span></label>
@@ -182,8 +214,11 @@
         </div>
         <label for="alk">Total alkalinity <span id="alk-out" class="value-out" aria-hidden="true"></span></label>
         <input id="alk" type="range" min="1000" max="2700" step="1" value="2300" autocomplete="off" disabled>
-        <p id="alk-hint" class="hint">Off: fixed at 2300 µmol/kg, a typical open-ocean value. On: move the slider, or
-          click the globe to use GLODAP's alkalinity there. The globe's Ω map then uses each spot's own value too.</p>
+        <details class="more">
+          <summary>How local alkalinity works</summary>
+          <p id="alk-hint" class="hint">Off: fixed at 2300 µmol/kg, a typical open-ocean value. On: move the slider, or
+            click the globe to use GLODAP's alkalinity there. The globe's Ω map then uses each spot's own value too.</p>
+        </details>
       </div>
 
       <div class="result">
@@ -204,6 +239,8 @@
       </div>
     </div>
 
+    <details class="more">
+    <summary>Assumptions and limits</summary>
     <p class="note">Assumes surface water is in equilibrium with the air and, unless you tick
       “Use local alkalinity”, that total alkalinity is fixed at 2300 µmol/kg. In the real ocean
       alkalinity rises and falls with salinity, so with the fixed value treat low-salinity settings
@@ -224,7 +261,101 @@
       the Arctic's low alkalinity is offset in nature by the missing CO₂, which the model leaves out. In the
       tropics, local alkalinity brings the model closer to GLODAP (typical error 0.27 down to 0.23).
       Details: code/compare_glodap.py.</p>
+    </details>
+    </div>
 
+    <section class="card orr-card" aria-labelledby="orr-title">
+      <h2 id="orr-title">How does this compare to the paper?</h2>
+      <p class="hint">This calculator's model, run at the CO₂ levels of Orr et al. (2005), <cite>Nature</cite> 437, 681–686,
+        the paper this project is based on.</p>
+      <div class="table-scroll">
+      <table class="orr-table">
+        <caption>Carbonate ion, the building block of shells (µmol/kg)</caption>
+        <thead><tr><th scope="col">Surface average</th><th scope="col">Paper</th><th scope="col">Model</th><th scope="col">Off by</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Tropics, 1994</th><td>240</td><td>239</td><td>−1%</td></tr>
+          <tr><th scope="row">Tropics, 2100</th><td>149 ± 14</td><td>142</td><td>−5%</td></tr>
+          <tr><th scope="row">Southern Ocean, 1994</th><td>105</td><td>97</td><td>−8%</td></tr>
+          <tr><th scope="row">Southern Ocean, 2100</th><td>55 ± 5</td><td>49</td><td>−10%</td></tr>
+          <tr><th scope="row">Drop since preindustrial: tropics</th><td>29</td><td>36</td><td>+24%</td></tr>
+          <tr><th scope="row">Drop since preindustrial: Southern Ocean</th><td>18</td><td>21</td><td>+16%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="table-scroll">
+      <table class="orr-table">
+        <caption>Other results</caption>
+        <thead><tr><th scope="col">Result</th><th scope="col">Paper</th><th scope="col">Model</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">CO₂ at which the Southern Ocean turns corrosive: equilibrium method (as this model)</th><td>550 ppm</td><td>566 ppm</td></tr>
+          <tr><th scope="row">CO₂ at which the Southern Ocean turns corrosive: paper's best estimate</th><td>635 ppm</td><td>566 ppm</td></tr>
+          <tr><th scope="row">Southern Ocean Ω in 2100</th><td>0.83</td><td>0.75</td></tr>
+          <tr><th scope="row">pH drop, preindustrial to 2005</th><td>≈ 0.1</td><td>0.10–0.12</td></tr>
+          <tr><th scope="row">Further pH drop, 2005 to 2100</th><td>0.3–0.4</td><td>0.27–0.29</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="orr-summary">The model matches the paper's tropical carbonate in 1994 and 2100, but overstates its drop
+        since preindustrial times by about a quarter. In the Southern Ocean it is 8–10% low, and turns corrosive at
+        566 ppm: close to the paper's own equilibrium figure (550), well before its best estimate (635).</p>
+      <details class="more">
+        <summary>Why the differences</summary>
+        <p class="note"><strong>Turning corrosive too early.</strong> The paper explains that assuming equilibrium
+          with the air predicts corrosive water too soon, mainly because the ocean's uptake of the extra CO₂ lags
+          behind the air. Biology and ice add to this in summer: plankton take up CO₂ and sea ice blocks gas exchange,
+          so summer samples hold about 12% less CO₂ than equilibrium (see “Assumptions and limits”). In winter,
+          cooling and upwelling of carbon-rich deep water push the other way.</p>
+        <p class="note"><strong>Too big a drop since preindustrial.</strong> Part of the tropical gap was already there
+          before people added CO₂: the model's preindustrial tropical carbonate is 275, the paper's 269. Real tropical
+          water is not exactly at equilibrium with the air even naturally. The rest comes from the lag: the model's
+          water matches each year's air at once, while the real ocean catches up slowly.</p>
+        <p class="note"><strong>How the numbers were made.</strong> The model is run at the paper's CO₂ levels:
+          280 ppm (preindustrial), 359 ppm (1994), 380 ppm (2005, the paper's “present day”) and 788 ppm (2100,
+          the paper's “business-as-usual” IS92a scenario); 1994 and 2005 are Mauna Loa yearly averages. Averages are by
+          area, over the globe's cells. The paper's “tropics” are not defined in its main text; here they are
+          30°S–30°N (20°S–20°N changes the model's values by 6 µmol/kg or less). The Southern Ocean is everything south
+          of 60°S, as in the paper. The paper's Ω for 2100 is its carbonate ion (55) divided by the saturation threshold
+          it gives (66). Its pH figures are global averages it quotes from earlier studies. Details: code/compare_orr.py.</p>
+      </details>
+
+      <h3 class="orr-sub">Twenty years later: has the world followed the paper's scenario?</h3>
+      <p class="orr-summary">Roughly, yes, but a little slower. Measured CO₂ (390 ppm in 2010, 414 in 2020) is inside
+        the range of the IPCC's versions of the paper's scenario (387–393 and 413–418), near the low end, and rose
+        2.4 ppm a year in the 2010s against their 2.5–2.6. The version the paper's models used is higher: 550 ppm by
+        2050, where the IPCC's versions reach 499–509. Only the highest modern pathway, SSP5, gets to 550 that soon.</p>
+      <div class="table-scroll">
+      <table class="orr-table">
+        <caption>Year the Southern Ocean's average surface water turns corrosive</caption>
+        <thead><tr><th scope="col">CO₂ path</th><th scope="col">At 550 ppm (equilibrium)</th><th scope="col">At 635 ppm (best estimate)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Paper's scenario (IS92a)</th><td>2050</td><td>2070</td></tr>
+          <tr><th scope="row">SSP1</th><td>2070</td><td>after 2100</td></tr>
+          <tr><th scope="row">SSP2</th><td>2059</td><td>2076</td></tr>
+          <tr><th scope="row">SSP3</th><td>2053</td><td>2070</td></tr>
+          <tr><th scope="row">SSP4</th><td>2057</td><td>2078</td></tr>
+          <tr><th scope="row">SSP5</th><td>2048</td><td>2060</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <details class="more">
+        <summary>About this check</summary>
+        <p class="note"><strong>Several versions of one scenario.</strong> IS92a is a path of emissions; turning it
+          into CO₂ in the air needs a carbon-cycle model, so it comes in versions. The IPCC tabulates three (Climate
+          Change 2001, Working Group I, Appendix II, Table II.2.1: two models from 2001 and the values from its 1996
+          report). They give 387–393 ppm for 2010, 413–418 for 2020, 499–509 for 2050 and 703–723 for 2100. The paper's
+          models used a higher one: 550 ppm in 2050 and 788 in 2100. The paper gives no values for earlier years, so
+          its own curve can't be checked against measurements yet.</p>
+        <p class="note"><strong>The measurements.</strong> Mauna Loa yearly averages. It is a single site, which reads
+          about 1–2 ppm above the global average that the scenarios describe, so the real world sits a little lower
+          in the range than shown here. Only 2010 and 2020 are compared: the 2001 versions start the scenario in
+          2000, so their earlier values are history, not predictions.</p>
+        <p class="note"><strong>The modern pathways.</strong> These are the SSP <em>baseline</em> versions from the CO₂
+          graph below, which assume no new climate policy; with strong policy, CO₂ may never reach 550 ppm. Their
+          values are one per decade, so the years in between are read off straight lines. Even the lowest baseline
+          crosses the paper's equilibrium level this century. SSP2, the “middle of the road” baseline, crosses its best
+          estimate in 2076, a few years later than the paper's 2070; SSP5 crosses it in 2060, a decade before the paper's 2070.</p>
+      </details>
+    </section>
     </div>
 
     <div class="explore">
@@ -267,7 +398,10 @@
       <p id="globe-center" class="hint globe-center"></p>
       <p id="globe-readout" class="globe-readout"></p>
       <p class="globe-use"><button type="button" id="globe-use-center" class="text-button" aria-describedby="globe-center">Use the center spot in the calculator</button></p>
-      <p id="globe-description" class="hint globe-description"></p>
+      <details class="more">
+        <summary>About this map</summary>
+        <p id="globe-description" class="hint globe-description"></p>
+      </details>
       <p id="globe-announce" class="sr-only" role="status"></p>
 
       <div id="globe-legend" class="legend">
@@ -279,6 +413,8 @@
         <span id="legend-too-fresh" hidden><span class="swatch swatch-fresh"></span>Too fresh to estimate Ω</span>
         <span id="legend-no-alk" hidden><span class="swatch swatch-no-alk"></span>No alkalinity data</span></p>
 
+      <details class="more">
+      <summary>Data sources</summary>
       <p class="note">Data: NOAA World Ocean Atlas 2023, 1° grid: the average of all measurements
         from 1955 to 2022, over all months, at the surface (the top 10 m where the surface value
         is missing). Temperature colors: ColorBrewer RdYlBu. Salinity colors: viridis, a scale
@@ -291,6 +427,7 @@
         too: they were hardly measured, and GLODAP's map fills them in from the open sea next door (the real Black Sea
         is near 3200 µmol/kg, not 2600). All these show as striped gray. With “Use local alkalinity” ticked, those
         spots get no Ω on the globe, and 2300 µmol/kg in the calculator.</p>
+      </details>
     </section>
 
     <section class="card co2-card" aria-labelledby="co2-title">
@@ -310,18 +447,24 @@
         <select id="co2-ssp" autocomplete="off" disabled>
           <option value="">None: measured CO₂ only</option>
         </select>
-        <p class="hint">Pick one to extend the graph to 2100 with all five Shared Socioeconomic Pathways (SSPs),
-          colored by their CO₂ in 2100 from lowest (green) to highest (red); the one you pick is highlighted.
-          The Year slider then runs to 2100 on that pathway. The pathways give one value per decade,
-          so years in between are read off a straight line between them.</p>
         <p id="co2-ssp-info" class="co2-ssp-info" role="status"></p>
+        <details class="more">
+          <summary>About the pathways</summary>
+          <p class="hint">Pick one to extend the graph to 2100 with all five Shared Socioeconomic Pathways (SSPs),
+            colored by their CO₂ in 2100 from lowest (green) to highest (red); the one you pick is highlighted.
+            The Year slider then runs to 2100 on that pathway. The pathways give one value per decade,
+            so years in between are read off a straight line between them.</p>
+        </details>
       </div>
+      <details class="more">
+      <summary>Data sources</summary>
       <p class="note">Data: NOAA Mauna Loa Observatory. Each year is the average of its 12 monthly averages of the daily record;
         years with missing months (1958, 1964, and 2025, because the data file stops in August 2025) are left out.
         These run up to about 0.5 ppm below NOAA's published yearly means, which are computed differently. Before about 1750 the air held about 280 ppm.
         Future pathways: Riahi et al. (2017), via Our World in Data (CC BY 4.0). They are the <em>baseline</em> versions,
         which assume no new climate policy, so even SSP1 keeps rising; pathways with strong climate policy stay much lower.
         They are modeled global averages starting in 2020 (about 415–418 ppm), not Mauna Loa measurements.</p>
+      </details>
     </section>
     </div>
   </main>

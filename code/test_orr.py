@@ -236,4 +236,77 @@ assert len(hidden) >= 10 and any(t.startswith("Assumes surface water") for t in 
 assert 'aria-describedby="alk-hint"' in page and 'aria-describedby="globe-description"' in page
 print(f"ok  every note and long hint ({len(hidden)}) is in one of {len(summaries)} closed drop-downs: {', '.join(summaries)}")
 
+# The two parts of the panel are tabs (public/tabs.js). Without JavaScript the tab row stays hidden and
+# both parts show; with it, one part shows at a time.
+tablist = re.search(r'<div class="tabs" role="tablist" aria-label="([^"]+)" hidden>(.*?)</div>', page, re.S)
+assert tablist, "the tab row starts hidden, so a page without JavaScript shows both parts"
+tabs = re.findall(r'<button type="button" role="tab" id="([^"]+)" aria-controls="([^"]+)">([^<]+)</button>', tablist.group(2))
+assert [(c, label) for _, c, label in tabs] == [("orr-panel-model", "Model vs paper"), ("orr-panel-later", "20 years later")], tabs
+for tab_id, panel_id, _ in tabs:
+    tag = re.search(rf'<div role="tabpanel" id="{panel_id}"[^>]*>', page).group(0)
+    assert f'aria-labelledby="{tab_id}"' in tag and "hidden" not in tag, tag
+model_panel = page[page.index('id="orr-panel-model"'):page.index('id="orr-panel-later"')]
+later_panel = page[page.index('id="orr-panel-later"'):page.index("</section>", page.index('id="orr-panel-later"'))]
+assert "Carbonate ion, the building block of shells" in model_panel and "Why the differences" in model_panel
+assert "Twenty years later" in later_panel and "About this check" in later_panel and "Carbonate ion" not in later_panel
+assert page.index('src="/tabs.js" defer') > page.index('id="orr-panel-later"')
+
+import shutil, subprocess, json  # noqa: E401,E402
+JSC = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+runner = shutil.which("node") or (JSC if Path(JSC).exists() else None)
+if runner is None:
+    print("skip  running tabs.js: no node or jsc found")
+else:
+    harness = r"""
+      function El(id, attrs) { this.id = id; this.attrs = attrs || {}; this.hidden = "hidden" in this.attrs; this.tabIndex = 0;
+        this.listeners = {}; this.focused = false; }
+      El.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
+      El.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+      El.prototype.addEventListener = function (t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); };
+      El.prototype.focus = function () { doc.active = this; };
+      El.prototype.fire = function (t, ev) { ev = ev || {}; ev.prevented = false; ev.preventDefault = function () { ev.prevented = true; };
+        (this.listeners[t] || []).forEach(function (f) { f(ev); }); return ev; };
+      var byId = {};
+      function mk(id, attrs) { var e = new El(id, attrs); byId[id] = e; return e; }
+      var tabA = mk("orr-tab-model", { role: "tab", "aria-controls": "orr-panel-model" }),
+          tabB = mk("orr-tab-later", { role: "tab", "aria-controls": "orr-panel-later" });
+      mk("orr-panel-model", { role: "tabpanel" }); mk("orr-panel-later", { role: "tabpanel" });
+      var list = mk("list", { role: "tablist", hidden: "" });
+      list.querySelectorAll = function () { return [tabA, tabB]; };
+      var broken = mk("broken", { role: "tablist", hidden: "" }), lone = mk("lone", { role: "tab", "aria-controls": "missing" });
+      broken.querySelectorAll = function () { return [lone]; };
+      var doc = { active: null, getElementById: function (id) { return byId[id] || null; },
+                  querySelectorAll: function () { return [list, broken]; } };
+      function state() { return { list: list.hidden, sel: [tabA.attrs["aria-selected"], tabB.attrs["aria-selected"]],
+        idx: [tabA.tabIndex, tabB.tabIndex], hid: [byId["orr-panel-model"].hidden, byId["orr-panel-later"].hidden],
+        focus: doc.active && doc.active.id, broken: broken.hidden }; }
+      var out = {}, made = Tabs.start(doc);
+      out.made = made.map(function (m) { return m !== null; });
+      out.start = state();
+      tabB.fire("click"); out.click = state();
+      out.right = tabB.fire("keydown", { key: "ArrowRight" }).prevented; out.wrap = state();
+      tabA.fire("keydown", { key: "End" }); out.end = state();
+      tabB.fire("keydown", { key: "Home" }); out.home = state();
+      out.other = tabA.fire("keydown", { key: "a" }).prevented; out.afterOther = state();
+      tabA.fire("keydown", { key: "ArrowLeft" }); out.left = state();
+    """
+    src = (ROOT / "public" / "tabs.js").read_text(encoding="utf-8")
+    body = src + "\n" + harness + "\n(typeof print === 'function' ? print : console.log)(JSON.stringify(out));"
+    done = subprocess.run([runner, "-e", body], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    T = json.loads(done.stdout.strip().splitlines()[-1])
+    a_on = {"list": False, "sel": ["true", "false"], "idx": [0, -1], "hid": [False, True], "broken": True}
+    b_on = {"list": False, "sel": ["false", "true"], "idx": [-1, 0], "hid": [True, False], "broken": True}
+    strip = lambda s: {k: v for k, v in s.items() if k != "focus"}  # noqa: E731
+    assert T["made"] == [True, False], "a tab list whose panel is missing is left alone (everything shows)"
+    assert strip(T["start"]) == a_on and T["start"]["focus"] is None, T["start"]         # first tab shown; focus not stolen
+    assert strip(T["click"]) == b_on, T["click"]
+    assert T["right"] is True and strip(T["wrap"]) == a_on and T["wrap"]["focus"] == "orr-tab-model", T["wrap"]   # wraps round
+    assert strip(T["end"]) == b_on and T["end"]["focus"] == "orr-tab-later"
+    assert strip(T["home"]) == a_on and T["home"]["focus"] == "orr-tab-model"
+    assert T["other"] is False and strip(T["afterOther"]) == a_on, "other keys do nothing"
+    assert strip(T["left"]) == b_on and T["left"]["focus"] == "orr-tab-later"
+    print("ok  tabs: the first part shows, clicking or the arrow, Home and End keys switch parts (moving focus with "
+          "the keys), and without JavaScript both parts show")
+
 print("\nAll tests passed.")

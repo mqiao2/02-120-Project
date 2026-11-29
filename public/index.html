@@ -56,6 +56,16 @@
     .orr-table td { text-align: right; white-space: nowrap; }
     .orr-summary { margin: .75rem 0 0; font-weight: 600; }
     .orr-sub { font-size: 1.0625rem; line-height: 1.3; margin: 1.75rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+    /* tabs: one panel at a time (public/tabs.js); without JavaScript the tab row stays hidden and both panels show */
+    .tabs { display: flex; gap: .25rem; margin: 1rem 0 0; border-bottom: 1px solid var(--line); }
+    .tabs[hidden] { display: none; }
+    .tabs [role="tab"] {
+      font: inherit; font-weight: 600; cursor: pointer; padding: .45rem .9rem; margin-bottom: -1px;
+      color: var(--muted); background: none; border: 1px solid transparent; border-radius: 8px 8px 0 0;
+    }
+    .tabs [role="tab"][aria-selected="true"] { color: var(--text); background: var(--card); border-color: var(--line); border-bottom-color: var(--card); }
+    .tabs [role="tab"]:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .tabs:not([hidden]) ~ [role="tabpanel"] .orr-sub { margin-top: 1rem; padding-top: 0; border-top: 0; }
     .table-scroll { overflow-x: auto; }
     @media (max-width: 24rem) { .orr-table { font-size: .8125rem; } .orr-table th, .orr-table td { padding: .3rem .2rem; } }
     h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem; }
@@ -268,6 +278,11 @@
       <h2 id="orr-title">How does this compare to the paper?</h2>
       <p class="hint">This calculator's model, run at the CO₂ levels of Orr et al. (2005), <cite>Nature</cite> 437, 681–686,
         the paper this project is based on.</p>
+      <div class="tabs" role="tablist" aria-label="Comparison with the paper" hidden>
+        <button type="button" role="tab" id="orr-tab-model" aria-controls="orr-panel-model">Model vs paper</button>
+        <button type="button" role="tab" id="orr-tab-later" aria-controls="orr-panel-later">20 years later</button>
+      </div>
+      <div role="tabpanel" id="orr-panel-model" aria-labelledby="orr-tab-model">
       <div class="table-scroll">
       <table class="orr-table">
         <caption>Carbonate ion, the building block of shells (µmol/kg)</caption>
@@ -317,7 +332,9 @@
           of 60°S, as in the paper. The paper's Ω for 2100 is its carbonate ion (55) divided by the saturation threshold
           it gives (66). Its pH figures are global averages it quotes from earlier studies. Details: code/compare_orr.py.</p>
       </details>
+      </div>
 
+      <div role="tabpanel" id="orr-panel-later" aria-labelledby="orr-tab-later">
       <h3 class="orr-sub">Twenty years later: has the world followed the paper's scenario?</h3>
       <p class="orr-summary">Roughly, yes, but a little slower. Measured CO₂ (390 ppm in 2010, 414 in 2020) is inside
         the range of the IPCC's versions of the paper's scenario (387–393 and 413–418), near the low end, and rose
@@ -355,6 +372,7 @@
           crosses the paper's equilibrium level this century. SSP2, the “middle of the road” baseline, crosses its best
           estimate in 2076, a few years later than the paper's 2070; SSP5 crosses it in 2060, a decade before the paper's 2070.</p>
       </details>
+      </div>
     </section>
     </div>
 
@@ -560,6 +578,7 @@
   </script>
   <script src="/co2chart.js" defer onerror="var s = document.getElementById('co2-status'); s.textContent = 'The CO₂ graph could not be loaded. Reload the page to try again.';"></script>
   <script src="/chem.js" defer></script>
+  <script src="/tabs.js" defer></script>
   <script src="/globe.js" defer onerror="var s = document.getElementById('globe-status'); s.hidden = false; s.textContent = 'The globe could not be loaded. Reload the page to try again.';"></script>
 </body>
 </html>

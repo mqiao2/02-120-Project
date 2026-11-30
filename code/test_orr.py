@@ -117,7 +117,19 @@ alt = co.model_numbers(tropics=(-20, 20))
 shift = max(abs(alt[f"tropics_{w}"]["co3"] - m[f"tropics_{w}"]["co3"]) for w in ("1994", "2100"))
 assert 5 < shift <= 6.5, shift
 assert f"{m['co2_1994']:.0f} ppm (1994), {m['co2_today']:.0f} ppm ({today}" in flat and m["co2_1994"] == 358.75
-print("ok  the summaries (a quarter too big a drop, 8–10% low, between the paper's 550 and 635 ppm) and the notes match the script")
+assert '<h2 id="orr-title">How does this compare to published research?</h2>' in page
+link = re.search(r'<a href="https://doi\.org/(10\.1038/nature\d+)" target="_blank" rel="noopener">Orr et al\. \(2005\)</a>', page)
+assert link, "the panel links to the paper by its DOI"
+# What "too low" and "too high" mean, and that the summary draws the right conclusion from the signs
+assert m["southern_1994"]["co3"] < P["southern_1994"] and m["southern_2100"]["co3"] < P["southern_2100"][0]
+assert ("less carbonate than the paper (−) means the model makes the water look more corrosive to shells than it is; "
+        "more (+) means less corrosive. In the drop rows, + means it exaggerates the acidification so far.") in re.sub(r"<[^>]+>", "", flat)
+assert "8–10% low, so it makes that water look more corrosive than it is" in flat
+assert m["tropics_pre"]["co3"] - m["tropics_1994"]["co3"] > P["tropics_drop"]
+assert "by about a quarter, so it exaggerates how much acidification has already happened" in flat
+assert m["southern_ppm"] < P["best"][0] and "near Antarctica the model leans pessimistic" in flat
+print("ok  the summaries (a quarter too big a drop, 8–10% low, between the paper's 550 and 635 ppm), what too low or too "
+      "high carbonate means, the title and the link to the paper match the script")
 
 # ---------------------------------------------------------------- 2. the script's model numbers
 T, S = co.load()
@@ -151,7 +163,9 @@ else:
                    f"when atmospheric CO2 is {P['equilibrium'][0]} p.p.m.v. (in the year {P['equilibrium'][1]} under IS92a)",
                    f"undersaturation will occur at {P['best'][0]} p.p.m.v. (in the year {P['best'][1]})", "south of 60 8 S"):
         assert phrase in text, phrase
-    print(f"ok  every value in compare_orr.PAPER is in the paper's text ({pdf.name})")
+    doi = re.search(r"doi:(10\.1038/nature\d+)", text)
+    assert doi and doi.group(1) == link.group(1), (doi and doi.group(1), link.group(1))
+    print(f"ok  every value in compare_orr.PAPER is in the paper's text ({pdf.name}), and the link's DOI is the paper's")
 
 # ---------------------------------------------------------------- 4. twenty years later
 ms, rg = tw["measured"], tw["range"]

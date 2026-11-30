@@ -7,6 +7,7 @@ returns the unrounded values.
 """
 
 import itertools
+import math
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -125,7 +126,8 @@ print(f"ok  warmer -> higher omega: {[round(o, 3) for o in warm]}")
 
 # 7. The response has pH and omega and echoes the inputs it used
 data = client.get("/api/ph?co2=700&temp=5&sal=30").get_json()
-assert set(data) == {"pH", "omega", "co2", "temp", "sal", "alk", "ca", "co3", "ksp"}, data
+assert set(data) == {"pH", "omega", "co2", "temp", "sal", "alk", "ca", "co3", "ksp",
+                     "fco2", "k0", "co2aq", "k1", "hco3", "k2", "dic", "h"}, data
 assert (data["co2"], data["temp"], data["sal"], data["alk"]) == (700.0, 5.0, 30.0, 2300.0), data
 print("ok  response has pH, omega and echoes co2, temp, sal, alk")
 
@@ -143,6 +145,25 @@ assert lo["ca"] == hi["ca"] and lo["ksp"] == hi["ksp"] and hi["co3"] < lo["co3"]
 cold, warm = (client.get(f"/api/ph?co2=425&temp={t_}&sal=35").get_json() for t_ in (0, 30))
 assert 0.68 < cold["ksp"] * 1e6 < 0.69 and 0.63 < warm["ksp"] * 1e6 < 0.64, (cold["ksp"], warm["ksp"])   # the page quotes these
 assert cold["co3"] < 0.6 * warm["co3"], "cold water's low omega comes mostly from its low carbonate"
+# 7b'. The steps from air to carbonate the page shows: each equilibrium holds, carbon adds up, and the
+#      [H+] found really balances the alkalinity
+for co2, temp, sal, alk in [(425, 15, 35, 2300), (700, 5, 30, 2300), (280, 28, 36, 2350), (1100, -1, 34, 2150)]:
+    d = client.get(f"/api/ph?co2={co2}&temp={temp}&sal={sal}&alk={alk}").get_json()
+    assert abs(d["co2aq"] - d["k0"] * d["fco2"]) < 1e-15, d                                  # step 1
+    assert abs(d["h"] * d["hco3"] / d["co2aq"] / d["k1"] - 1) < 1e-9, d                      # step 2
+    assert abs(d["h"] * d["co3"] / d["hco3"] / d["k2"] - 1) < 1e-9, d                        # step 3
+    assert abs(d["co2aq"] + d["hco3"] + d["co3"] - d["dic"]) < 1e-15, d                     # carbon adds up
+    assert abs(-math.log10(d["h"]) - d["pH"]) < 1e-12, d
+    s, t_ = sal, temp
+    kb, kw, bt = oc.kb(t_, s), oc.kw(t_, s), oc.total_boron(s)
+    balance = d["hco3"] + 2 * d["co3"] + bt * kb / (kb + d["h"]) + kw / d["h"] - d["h"]
+    assert abs(balance * 1e6 - alk) < 1e-6, (balance * 1e6, alk)                              # the alkalinity balance
+    assert d["hco3"] > 0.5 * d["dic"] and d["hco3"] > 5 * d["co3"], ("mostly bicarbonate", d["hco3"] / d["dic"])
+    assert d["fco2"] < co2 * 1e-6, "fugacity is a little below the dry-air mole fraction (water vapor, non-ideal gas)"
+lo, hi = (client.get(f"/api/ph?co2={c}&temp=15&sal=35").get_json() for c in (425, 850))
+assert hi["h"] > lo["h"] and hi["hco3"] > lo["hco3"] and hi["co3"] < lo["co3"], "more CO2: more H+ and HCO3, less CO3"
+print("ok  the air-to-carbonate steps hold (K0, K1, K2), carbon adds up to DIC, the [H+] balances the alkalinity, "
+      "and doubling CO2 raises H+ and bicarbonate while carbonate falls")
 print("ok  ca x co3 / ksp = omega exactly; calcium follows salinity (10.28 mmol/kg at 35), Ksp only temperature and "
       "salinity (0.68 at 0 C, 0.63 at 30 C), and CO2 lowers only the carbonate")
 
@@ -281,7 +302,9 @@ else:
       el("co2").value = "425"; el("temp").value = "15"; el("sal").value = "35"; el("alk").value = "2300"; el("use-alk");
       ["co2-out", "temp-out", "sal-out", "alk-out", "ph", "omega", "saturation", "error", "eq-ca", "eq-co3", "eq-ksp", "eq-omega"].forEach(el);
       var say = typeof print === "function" ? print : console.log;
-      function snap() { return ["eq-ca", "eq-co3", "eq-ksp", "eq-omega"].map(function (id) { return els[id].textContent; }); }
+      var CHAIN = ["k0", "co2aq", "k1", "hco3", "k2", "co3", "alk", "h", "ph", "dic", "fco2"].map(function (n) { return "chain-" + n; });
+      CHAIN.forEach(el);
+      function snap() { return ["eq-ca", "eq-co3", "eq-ksp", "eq-omega"].concat(CHAIN).map(function (id) { return els[id].textContent; }); }
       var shots = [];
       var document = { getElementById: function (id) { return els[id] || null; } };
       var window = { dispatchEvent: function (e) {
@@ -305,10 +328,20 @@ else:
     assert done.returncode == 0, done.stderr
     shots = json.loads(done.stdout.strip().splitlines()[-1])
     want = [f"{answer['ca'] * 1e3:#.4g}", f"{answer['co3'] * 1e3:#.4g}", f"{answer['ksp'] * 1e6:#.4g}", f"{answer['omega']:.2f}"]
-    assert shots[0] == want == ["10.28", "0.1530", "0.6719", "2.34"], (shots, want)
+    assert shots[0][:4] == want == ["10.28", "0.1530", "0.6719", "2.34"], (shots, want)
+    assert shots[0][4:] == ["0.0375", "15.6", "1.15 × 10⁻⁶", "1920", "7.43 × 10⁻¹⁰", "153", "2300", "9.33", "8.030", "2089", "416.5"], shots[0][4:]
     shown = [float(x) for x in want]
     assert abs(shown[0] * shown[1] / shown[2] - shown[3]) < 0.005, "the rounded numbers still multiply out to the Ω shown"
-    assert shots[1] == ["–", "–", "–", "–"], "after a failed request the equation goes back to dashes"
-    print(f"ok  the equation under the result shows Ω = {want[0]} × {want[1]} ÷ {want[2]} = {want[3]}, and dashes after an error")
+    assert shots[1] == ["–"] * 15, "after a failed request the equation and the chain go back to dashes"
+    print(f"ok  the equation under the result shows Ω = {want[0]} × {want[1]} ÷ {want[2]} = {want[3]}, the CO₂-to-carbonate "
+          "tab shows K₀, K₁ (1.15 × 10⁻⁶), K₂ and each result, and both go back to dashes after an error")
+    tabs = re.search(r'<div class="tabs" role="tablist" aria-label="How the result is worked out" hidden>(.*?)</div>', page, re.S)
+    assert tabs and re.findall(r'aria-controls="([^"]+)">([^<]+)<', tabs.group(1)) == [
+        ("calc-panel-omega", "Ω equation"), ("calc-panel-chain", "How CO₂ lowers carbonate")], tabs and tabs.group(1)
+    omega_panel = page[page.index('id="calc-panel-omega"'):page.index('id="calc-panel-chain"')]
+    chain_panel = page[page.index('id="calc-panel-chain"'):page.index('id="error"')]
+    assert 'id="eq-omega"' in omega_panel and "What goes into Ω" in omega_panel and 'id="chain-co3"' in chain_panel
+    assert page.index('id="calc-panel-chain"') > page.index('id="saturation"') and page.index('src="/tabs.js"') > page.index('id="calc-panel-chain"')
+    print("ok  the two tabs under the result: Ω equation first, How CO₂ lowers carbonate second; tabs.js loads after both")
 
 print("\nAll tests passed.")

@@ -252,7 +252,7 @@ print(f"ok  every note and long hint ({len(hidden)}) is in one of {len(summaries
 
 # The two parts of the panel are tabs (public/tabs.js). Without JavaScript the tab row stays hidden and
 # both parts show; with it, one part shows at a time.
-tablist = re.search(r'<div class="tabs" role="tablist" aria-label="([^"]+)" hidden>(.*?)</div>', page, re.S)
+tablist = re.search(r'<div class="tabs" role="tablist" aria-label="(Comparison with the paper)" hidden>(.*?)</div>', page, re.S)
 assert tablist, "the tab row starts hidden, so a page without JavaScript shows both parts"
 tabs = re.findall(r'<button type="button" role="tab" id="([^"]+)" aria-controls="([^"]+)">([^<]+)</button>', tablist.group(2))
 assert [(c, label) for _, c, label in tabs] == [("orr-panel-model", "Model vs paper"), ("orr-panel-later", "20 years later")], tabs

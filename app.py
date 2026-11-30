@@ -3,6 +3,8 @@
 GET /api/ph?co2=425&temp=15&sal=35 returns the surface-ocean pH and the
 aragonite saturation state (omega) as JSON, along with the inputs it used and
 the three parts of omega = [Ca] x [CO3] / Ksp: ca and co3 in mol/kg, ksp in (mol/kg)^2.
+It also returns the steps from air to carbonate: fco2 (atm), k0 (mol/kg/atm), co2aq,
+k1, hco3, k2 and dic (mol/kg), and h, the hydrogen ion concentration (mol/kg).
 Add &alk=2150 to use that total alkalinity (µmol/kg) instead of the fixed 2300.
 The page with the sliders is public/index.html.
 
@@ -62,8 +64,15 @@ def api_ph():
         return jsonify(error=str(err)), 400
     result = oc.carbonate_system(values["co2"], values["temp"], values["sal"], alk=values["alk"] * 1e-6)
     t, s = values["temp"], values["sal"]
+    fco2, k0 = oc.xco2_to_fco2(values["co2"], t, s), oc.k0(t, s)
+    h = 10.0 ** -result["pH"]
+    co2aq = k0 * fco2
+    k1 = oc.k1(t, s)
+    steps = {"fco2": fco2, "k0": k0, "co2aq": co2aq, "k1": k1, "hco3": k1 * co2aq / h, "k2": oc.k2(t, s),
+             "dic": result["dic"], "h": h}
     return jsonify(pH=float(result["pH"]), omega=float(result["omega"]), ca=float(oc.calcium(s)),
-                   co3=float(result["co3"]), ksp=float(oc.ksp_aragonite(t, s)), **values)
+                   co3=float(result["co3"]), ksp=float(oc.ksp_aragonite(t, s)),
+                   **{k: float(v) for k, v in steps.items()}, **values)
 
 
 @app.get("/")

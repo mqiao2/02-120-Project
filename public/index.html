@@ -94,6 +94,26 @@
     .equation { margin: .5rem 0 0; font-size: .9375rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .equation span { font-weight: 600; }
     .result details.more { text-align: left; }
+    .result .tabs { margin-top: 1rem; }
+    .result [role="tabpanel"] { text-align: left; }
+    .chain-table { width: 100%; border-collapse: collapse; margin: .75rem 0 .25rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+    .chain-table caption { text-align: left; font-weight: 600; margin-bottom: .25rem; }
+    .chain-table th, .chain-table td { padding: .35rem .4rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .chain-table thead th { color: var(--muted); }
+    .chain-table tbody th { font-weight: 400; }
+    .chain-table td { white-space: nowrap; }
+    .chain-table span { font-weight: 600; }
+    .chain-line { margin: .5rem 0 0; font-size: .875rem; }
+    .chain-line span { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .chain-units { color: var(--muted); font-size: .8125rem; }
+    /* on a phone, each step is stacked: the reaction, then its constant and result underneath */
+    @media (max-width: 30rem) {
+      .chain-table thead { display: none; }
+      .chain-table tr, .chain-table th, .chain-table td { display: block; }
+      .chain-table tr { padding: .4rem 0; border-bottom: 1px solid var(--line); }
+      .chain-table th, .chain-table td { border: 0; padding: .1rem 0; }
+      .chain-table td { padding-left: 1.1rem; white-space: normal; }
+    }
     .error { color: var(--error); min-height: 1.5rem; margin: .25rem 0 0; }
     .note { color: var(--muted); font-size: .875rem; margin: 1rem 0 0; }
 
@@ -250,6 +270,11 @@
           </div>
           <p id="saturation" class="saturation"></p>
         </div>
+        <div class="tabs" role="tablist" aria-label="How the result is worked out" hidden>
+          <button type="button" role="tab" id="calc-tab-omega" aria-controls="calc-panel-omega">Ω equation</button>
+          <button type="button" role="tab" id="calc-tab-chain" aria-controls="calc-panel-chain">How CO₂ lowers carbonate</button>
+        </div>
+        <div role="tabpanel" id="calc-panel-omega" aria-labelledby="calc-tab-omega">
         <p class="equation" aria-label="How this Ω is worked out">Ω = [Ca²⁺] × [CO₃²⁻] ÷ K<sub>sp</sub>
           = <span id="eq-ca">–</span> × <span id="eq-co3">–</span> ÷ <span id="eq-ksp">–</span> = <span id="eq-omega">–</span></p>
         <details class="more">
@@ -266,6 +291,30 @@
             aragonite neither forms nor dissolves (Mucci, 1983). It changes little: from about 0.68 at 0 °C to 0.63 at 30 °C.
             So cold water's low Ω comes mostly from its low carbonate, not from K<sub>sp</sub>.</p>
         </details>
+        </div>
+        <div role="tabpanel" id="calc-panel-chain" aria-labelledby="calc-tab-chain">
+          <div class="table-scroll">
+          <table class="chain-table">
+            <caption>From CO₂ in the air to carbonate in the water, at these settings</caption>
+            <thead><tr><th scope="col">Reaction</th><th scope="col">Constant</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1. CO₂ (air) ⇌ CO₂ (water)</th><td>K₀ = <span id="chain-k0">–</span></td>
+                <td>[CO₂] = <span id="chain-co2aq">–</span> µmol/kg</td></tr>
+              <tr><th scope="row">2. CO₂ + H₂O ⇌ H⁺ + HCO₃⁻</th><td>K₁ = <span id="chain-k1">–</span></td>
+                <td>[HCO₃⁻] = <span id="chain-hco3">–</span> µmol/kg</td></tr>
+              <tr><th scope="row">3. HCO₃⁻ ⇌ H⁺ + CO₃²⁻</th><td>K₂ = <span id="chain-k2">–</span></td>
+                <td>[CO₃²⁻] = <span id="chain-co3">–</span> µmol/kg</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <p class="chain-line"><strong>The balance that ties them together:</strong> alkalinity (<span id="chain-alk">–</span> µmol/kg)
+            = [HCO₃⁻] + 2[CO₃²⁻] + borate + [OH⁻] − [H⁺]. The calculator finds the [H⁺] that makes this true:
+            <span id="chain-h">–</span> nmol/kg, which is pH <span id="chain-ph">–</span>.</p>
+          <p class="chain-line">Total dissolved carbon: <span id="chain-dic">–</span> µmol/kg, mostly as bicarbonate.
+            More CO₂ means more H⁺, and H⁺ + CO₃²⁻ → HCO₃⁻ (step 3 running backwards), so carbonate falls.</p>
+          <p class="chain-line chain-units">Air: <span id="chain-fco2">–</span> µatm of CO₂ (the ppm, corrected for water vapor
+            and for how CO₂ behaves as a gas). K₀ in mol/(kg·atm); K₁ and K₂ in mol/kg (Weiss 1974; Lueker et al. 2000).</p>
+        </div>
         <p id="error" class="error" role="alert"></p>
       </div>
     </div>
@@ -527,6 +576,8 @@
     const saturationEl = document.getElementById("saturation");
     const errorEl = document.getElementById("error");
     const eqEls = ["ca", "co3", "ksp", "omega"].map(name => document.getElementById("eq-" + name));
+    const chainNames = ["k0", "co2aq", "k1", "hco3", "k2", "co3", "alk", "h", "ph", "dic", "fco2"];
+    const chainEls = chainNames.map(name => document.getElementById("chain-" + name));
     let timer = null;
     let controller = null;
 
@@ -561,6 +612,24 @@
       eqEls.forEach((el, n) => { if (el) el.textContent = values[n]; });
     }
 
+    // A small number as "1.15 × 10⁻⁶"
+    function scientific(x) {
+      const power = Math.floor(Math.log10(x)), digits = (x / 10 ** power).toFixed(2);
+      const sup = String(power).replace(/[-0-9]/g, c => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]);
+      return digits + " × 10" + sup;
+    }
+
+    // The steps from CO2 in the air to carbonate (the "How CO₂ lowers carbonate" tab), or dashes when there is no estimate.
+    function showChain(data) {
+      const values = data ? {
+        k0: data.k0.toFixed(4), co2aq: (data.co2aq * 1e6).toFixed(1), k1: scientific(data.k1),
+        hco3: (data.hco3 * 1e6).toFixed(0), k2: scientific(data.k2), co3: (data.co3 * 1e6).toFixed(0),
+        alk: data.alk.toFixed(0), h: (data.h * 1e9).toFixed(2), ph: data.pH.toFixed(3),
+        dic: (data.dic * 1e6).toFixed(0), fco2: (data.fco2 * 1e6).toFixed(1)
+      } : {};
+      chainEls.forEach((el, n) => { if (el) el.textContent = values[chainNames[n]] || "–"; });
+    }
+
     async function updateResults() {
       if (controller) controller.abort();          // drop an older, slower request
       controller = new AbortController();
@@ -576,6 +645,7 @@
         omegaEl.textContent = data.omega.toFixed(2);
         showSaturation(data.omega);
         showEquation(data);
+        showChain(data);
         errorEl.textContent = "";
         window.dispatchEvent(new CustomEvent("estimate", {detail: data}));   // the globe listens, to show the result for a spot you clicked
       } catch (err) {
@@ -586,6 +656,7 @@
         saturationEl.textContent = "";
         saturationEl.className = "saturation";
         showEquation(null);
+        showChain(null);
         errorEl.textContent = "Couldn't get an estimate. Move a slider or reload the page to try again.";
       }
     }

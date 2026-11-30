@@ -281,7 +281,7 @@ var OceanGlobe = (function () {
            " of the ocean surface has Ω below 1 (red), where seawater dissolves aragonite shells. " +
            "Ω is lowest in cold polar water and highest in the warm tropics. " +
            "Near the poles the real Ω is likely higher than shown: the surface water there holds less CO₂ than the air would put in it. " +
-           "Gray water is too fresh for this model (salinity below " + SAL_MIN + ")" +
+           "Gray water is too fresh for this model (salinity below " + SAL_MIN + "), or not seawater, like the Caspian, a salty lake" +
            (o.local ? "." : "; below about 30 the real Ω is likely lower than shown.") +   // with local alkalinity, already shown
            (o.local ? " Striped gray: no alkalinity data, so no Ω." : "");
   }

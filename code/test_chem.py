@@ -146,7 +146,8 @@ print("ok  smoothing: mostly-fresh spots read 'too fresh', a fresh neighbor is l
 assert D["fmt"] == "Ω 2.35" and D["fmtT"] == "25.6 °C", (D["fmt"], D["fmtT"])
 end = (" of the ocean surface has Ω below 1 (red), where seawater dissolves aragonite shells. Ω is lowest in cold polar water "
        "and highest in the warm tropics. Near the poles the real Ω is likely higher than shown: the surface water there holds less CO₂ "
-       "than the air would put in it. Gray water is too fresh for this model (salinity below 20); below about 30 the real Ω is likely lower than shown.")
+       "than the air would put in it. Gray water is too fresh for this model (salinity below 20), or not seawater, like the Caspian, a salty lake; "
+       "below about 30 the real Ω is likely lower than shown.")
 assert D["describe"] == ["At 1089 ppm CO₂, none" + end, "At 1089 ppm CO₂, less than 0.1%" + end,
                          "At 1089 ppm CO₂, 1.2%" + end, "At 1089 ppm CO₂, 28%" + end], D["describe"]
 print("ok  the description gives the corrosive share sensibly from none to 28%")
@@ -195,6 +196,7 @@ print("ok  if chem.js fails to load, the Ω option is switched off and the rest 
 page = (PUBLIC / "index.html").read_text(encoding="utf-8")
 assert '<input id="layer-omega" type="radio" name="layer" value="omega">' in page and '<label for="layer-omega">Saturation (Ω)</label>' in page
 assert page.index('src="/chem.js"') < page.index('src="/globe.js"'), "chem.js loads before globe.js"
+assert 'id="legend-too-fresh" hidden><span class="swatch swatch-fresh"></span>Too fresh, or not seawater (e.g. the Caspian)</span>' in page
 assert 'id="legend-too-fresh" hidden' in page and ".swatch-fresh { background: #8c8c8c;" in page
 assert page.index(".swatch {") < page.index(".swatch-fresh {"), "the gray swatch rule must come after .swatch to win"
 import re  # noqa: E402

@@ -91,6 +91,9 @@
     .saturation { font-weight: 600; margin: .75rem 0 0; min-height: 3rem; }
     .saturation.ok { color: var(--ok); }
     .saturation.corrosive { color: var(--warn); }
+    .equation { margin: .5rem 0 0; font-size: .9375rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .equation span { font-weight: 600; }
+    .result details.more { text-align: left; }
     .error { color: var(--error); min-height: 1.5rem; margin: .25rem 0 0; }
     .note { color: var(--muted); font-size: .875rem; margin: 1rem 0 0; }
 
@@ -247,6 +250,22 @@
           </div>
           <p id="saturation" class="saturation"></p>
         </div>
+        <p class="equation" aria-label="How this Ω is worked out">Ω = [Ca²⁺] × [CO₃²⁻] ÷ K<sub>sp</sub>
+          = <span id="eq-ca">–</span> × <span id="eq-co3">–</span> ÷ <span id="eq-ksp">–</span> = <span id="eq-omega">–</span></p>
+        <details class="more">
+          <summary>What goes into Ω</summary>
+          <p class="hint">Aragonite (CaCO₃) forms from calcium and carbonate ions. Ω compares how much of both the water
+            holds with how much it can hold before aragonite starts to dissolve. All values are in mmol per kg of seawater
+            (K<sub>sp</sub> in mmol²/kg²).</p>
+          <p class="hint"><strong>[Ca²⁺], calcium:</strong> seawater's salts keep the same proportions everywhere, so calcium
+            is worked out from salinity: 10.28 mmol/kg at salinity 35 (Riley and Tongudai, 1967). CO₂ barely changes it.</p>
+          <p class="hint"><strong>[CO₃²⁻], carbonate ion:</strong> what the calculator solves for. CO₂ from the air dissolves
+            and makes acid, which turns carbonate into bicarbonate, so this is the part that falls as CO₂ rises. Cold water
+            holds more CO₂, so it has less carbonate.</p>
+          <p class="hint"><strong>K<sub>sp</sub>, aragonite's solubility product:</strong> the [Ca²⁺] × [CO₃²⁻] at which
+            aragonite neither forms nor dissolves (Mucci, 1983). It changes little: from about 0.68 at 0 °C to 0.63 at 30 °C.
+            So cold water's low Ω comes mostly from its low carbonate, not from K<sub>sp</sub>.</p>
+        </details>
         <p id="error" class="error" role="alert"></p>
       </div>
     </div>
@@ -436,7 +455,7 @@
         <div id="legend-ticks" class="legend-ticks"></div>
       </div>
       <p class="legend-land"><span class="swatch"></span>Land, or no data
-        <span id="legend-too-fresh" hidden><span class="swatch swatch-fresh"></span>Too fresh to estimate Ω</span>
+        <span id="legend-too-fresh" hidden><span class="swatch swatch-fresh"></span>Too fresh, or not seawater (e.g. the Caspian)</span>
         <span id="legend-no-alk" hidden><span class="swatch swatch-no-alk"></span>No alkalinity data</span></p>
 
       <details class="more">
@@ -507,6 +526,7 @@
     const omegaEl = document.getElementById("omega");
     const saturationEl = document.getElementById("saturation");
     const errorEl = document.getElementById("error");
+    const eqEls = ["ca", "co3", "ksp", "omega"].map(name => document.getElementById("eq-" + name));
     let timer = null;
     let controller = null;
 
@@ -533,6 +553,14 @@
       }
     }
 
+    // The equation under the result: Ω = [Ca] × [CO3] ÷ Ksp with this estimate's numbers, in mmol/kg
+    // (Ksp in mmol²/kg²), or dashes when there is no estimate.
+    function showEquation(data) {
+      const values = data ? [(data.ca * 1e3).toPrecision(4), (data.co3 * 1e3).toPrecision(4),
+                             (data.ksp * 1e6).toPrecision(4), data.omega.toFixed(2)] : ["–", "–", "–", "–"];
+      eqEls.forEach((el, n) => { if (el) el.textContent = values[n]; });
+    }
+
     async function updateResults() {
       if (controller) controller.abort();          // drop an older, slower request
       controller = new AbortController();
@@ -547,6 +575,7 @@
         phEl.textContent = data.pH.toFixed(3);
         omegaEl.textContent = data.omega.toFixed(2);
         showSaturation(data.omega);
+        showEquation(data);
         errorEl.textContent = "";
         window.dispatchEvent(new CustomEvent("estimate", {detail: data}));   // the globe listens, to show the result for a spot you clicked
       } catch (err) {
@@ -556,6 +585,7 @@
         omegaEl.textContent = "–";
         saturationEl.textContent = "";
         saturationEl.className = "saturation";
+        showEquation(null);
         errorEl.textContent = "Couldn't get an estimate. Move a slider or reload the page to try again.";
       }
     }

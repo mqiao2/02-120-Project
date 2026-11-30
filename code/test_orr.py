@@ -244,7 +244,7 @@ loose = [(t[:60], c) for t, c, inside, nos in blocks.found if not inside and not
 assert loose == [], loose
 assert all("open" not in d for d in blocks.details), "drop-downs start closed"
 summaries = re.findall(r"<details class=\"more\">\s*<summary>([^<]+)</summary>", page)
-assert len(summaries) == len(blocks.details) == page.count("<details") == 8, summaries
+assert len(summaries) == len(blocks.details) == page.count("<details") == 9, summaries
 hidden = [t for t, c, inside, _ in blocks.found if inside]
 assert len(hidden) >= 10 and any(t.startswith("Assumes surface water") for t in hidden)
 assert 'aria-describedby="alk-hint"' in page and 'aria-describedby="globe-description"' in page

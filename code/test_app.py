@@ -125,9 +125,26 @@ print(f"ok  warmer -> higher omega: {[round(o, 3) for o in warm]}")
 
 # 7. The response has pH and omega and echoes the inputs it used
 data = client.get("/api/ph?co2=700&temp=5&sal=30").get_json()
-assert set(data) == {"pH", "omega", "co2", "temp", "sal", "alk"}, data
+assert set(data) == {"pH", "omega", "co2", "temp", "sal", "alk", "ca", "co3", "ksp"}, data
 assert (data["co2"], data["temp"], data["sal"], data["alk"]) == (700.0, 5.0, 30.0, 2300.0), data
 print("ok  response has pH, omega and echoes co2, temp, sal, alk")
+
+# 7a. The parts of omega = [Ca] x [CO3] / Ksp that the page shows: they really multiply out to omega,
+#     calcium follows salinity, Ksp follows temperature, and CO2 changes only the carbonate
+import ocean_chem as oc  # noqa: E402
+for co2, temp, sal in [(700, 5, 30), (425, 15, 35), (280, -2, 34), (1100, 30, 38)]:
+    d = client.get(f"/api/ph?co2={co2}&temp={temp}&sal={sal}").get_json()
+    assert abs(d["ca"] * d["co3"] / d["ksp"] - d["omega"]) < 1e-12 * d["omega"], d
+    assert d["ca"] == float(oc.calcium(sal)) and d["ksp"] == float(oc.ksp_aragonite(temp, sal)), d
+    assert d["co3"] == float(oc.carbonate_system(co2, temp, sal)["co3"]), d
+assert abs(client.get("/api/ph?co2=425&temp=15&sal=35").get_json()["ca"] * 1e3 - 10.28) < 0.01
+lo, hi = (client.get(f"/api/ph?co2={c}&temp=15&sal=35").get_json() for c in (280, 1000))
+assert lo["ca"] == hi["ca"] and lo["ksp"] == hi["ksp"] and hi["co3"] < lo["co3"], "CO2 lowers only the carbonate"
+cold, warm = (client.get(f"/api/ph?co2=425&temp={t_}&sal=35").get_json() for t_ in (0, 30))
+assert 0.68 < cold["ksp"] * 1e6 < 0.69 and 0.63 < warm["ksp"] * 1e6 < 0.64, (cold["ksp"], warm["ksp"])   # the page quotes these
+assert cold["co3"] < 0.6 * warm["co3"], "cold water's low omega comes mostly from its low carbonate"
+print("ok  ca x co3 / ksp = omega exactly; calcium follows salinity (10.28 mmol/kg at 35), Ksp only temperature and "
+      "salinity (0.68 at 0 C, 0.63 at 30 C), and CO2 lowers only the carbonate")
 
 # 7b. Local alkalinity: alk=2300 is exactly the default; more alkalinity -> higher pH and omega; and the
 #     pH returned really does give the requested alkalinity (worked back with the alkalinity equation)
@@ -240,5 +257,58 @@ print("ok  every slider has a label; no form control nested inside a label")
 # 14. A favicon is declared, so browsers don't request /favicon.ico from the Python function
 assert 'rel="icon"' in page
 print("ok  favicon declared")
+
+# 15. The equation under the result: run the page's own script with a pretend page and server answer
+import json  # noqa: E402
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+JSC = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+runner = shutil.which("node") or (JSC if Path(JSC).exists() else None)
+assert re.search(r'<p class="equation"[^>]*>Ω = \[Ca²⁺\] × \[CO₃²⁻\] ÷ K<sub>sp</sub>\s*= <span id="eq-ca">–</span> × '
+                 r'<span id="eq-co3">–</span> ÷ <span id="eq-ksp">–</span> = <span id="eq-omega">–</span></p>', page)
+assert page.index('id="eq-omega"') > page.index('</div>', page.index('id="saturation"')), "outside the live region"
+if runner is None:
+    print("skip  running the page's script: no node or jsc found")
+else:
+    inline = re.search(r"<script>\n(.*?)</script>", page, re.S).group(1)
+    answer = client.get("/api/ph?co2=425&temp=15&sal=35").get_json()
+    stub = """
+      var els = {}, printed = false, mode = "ok";
+      function el(id) { var e = { id: id, value: "", disabled: false, checked: false, textContent: "", className: "", attrs: {},
+        listeners: {}, addEventListener: function (t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
+        setAttribute: function (k, v) { this.attrs[k] = v; } }; els[id] = e; return e; }
+      el("co2").value = "425"; el("temp").value = "15"; el("sal").value = "35"; el("alk").value = "2300"; el("use-alk");
+      ["co2-out", "temp-out", "sal-out", "alk-out", "ph", "omega", "saturation", "error", "eq-ca", "eq-co3", "eq-ksp", "eq-omega"].forEach(el);
+      var say = typeof print === "function" ? print : console.log;
+      function snap() { return ["eq-ca", "eq-co3", "eq-ksp", "eq-omega"].map(function (id) { return els[id].textContent; }); }
+      var shots = [];
+      var document = { getElementById: function (id) { return els[id] || null; } };
+      var window = { dispatchEvent: function (e) {
+        if (e.detail && e.detail.error) {                  // the page resets the equation just after announcing an error
+          Promise.resolve().then(function () { shots.push(snap()); say(JSON.stringify(shots)); });
+        } else {                                           // a good answer: look now, then make the next (failing) request
+          shots.push(snap()); pending.splice(0).forEach(function (f) { f(); });
+        } } };
+      function CustomEvent(type, init) { this.type = type; this.detail = init && init.detail; }
+      function AbortController() { this.signal = {}; this.abort = function () {}; }
+      function URLSearchParams() { var p = []; this.set = function (k, v) { p.push(k + "=" + v); }; this.toString = function () { return p.join("&"); }; }
+      var ANSWER = %s, calls = 0;
+      function fetch() { calls++;
+        if (calls === 1) return Promise.resolve({ ok: true, json: function () { return Promise.resolve(ANSWER); } });
+        return Promise.reject(new Error("offline")); }
+      var pending = [];
+      function setTimeout(f) { pending.push(f); return 1; } function clearTimeout() {}
+    """ % json.dumps(answer)
+    script = stub + inline + "\nels.temp.listeners.input[0]();   // someone moves a slider: a second request waits its turn"
+    done = subprocess.run([runner, "-e", script], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    shots = json.loads(done.stdout.strip().splitlines()[-1])
+    want = [f"{answer['ca'] * 1e3:#.4g}", f"{answer['co3'] * 1e3:#.4g}", f"{answer['ksp'] * 1e6:#.4g}", f"{answer['omega']:.2f}"]
+    assert shots[0] == want == ["10.28", "0.1530", "0.6719", "2.34"], (shots, want)
+    shown = [float(x) for x in want]
+    assert abs(shown[0] * shown[1] / shown[2] - shown[3]) < 0.005, "the rounded numbers still multiply out to the Ω shown"
+    assert shots[1] == ["–", "–", "–", "–"], "after a failed request the equation goes back to dashes"
+    print(f"ok  the equation under the result shows Ω = {want[0]} × {want[1]} ÷ {want[2]} = {want[3]}, and dashes after an error")
 
 print("\nAll tests passed.")

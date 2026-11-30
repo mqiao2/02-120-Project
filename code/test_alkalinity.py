@@ -328,7 +328,8 @@ assert P["omegaFixed"] == {"title": "Aragonite saturation Ω at 425 ppm CO₂", 
 ol = P["omegaLocal"]
 assert ol["title"] == "Aragonite saturation Ω at 425 ppm CO₂, GLODAP alkalinity" and ol["noAlk"] is False, ol
 assert ol["desc"].startswith("At 425 ppm CO₂ with each spot's own alkalinity (GLODAP), ") and ol["desc"].endswith(
-    "Gray water is too fresh for this model (salinity below 20). Striped gray: no alkalinity data, so no Ω."), ol
+    "Gray water is too fresh for this model (salinity below 20), or not seawater, like the Caspian, a salty lake. "
+    "Striped gray: no alkalinity data, so no Ω."), ol
 assert "below about 30" not in ol["desc"], "with local alkalinity, the low-salinity caveat is already in the map"
 assert P["omegaHoverGap"].startswith("No alkalinity data, so no Ω at "), P["omegaHoverGap"]
 assert P["omegaBack"] == {"title": "Aragonite saturation Ω at 425 ppm CO₂", "noAlk": True, "desc": "At 425 ppm CO₂, less than 0.1% of the oc"}, P["omegaBack"]

@@ -1,7 +1,8 @@
 """Ocean pH estimator website: a Flask app that Vercel runs as a function.
 
 GET /api/ph?co2=425&temp=15&sal=35 returns the surface-ocean pH and the
-aragonite saturation state (omega) as JSON, along with the inputs it used.
+aragonite saturation state (omega) as JSON, along with the inputs it used and
+the three parts of omega = [Ca] x [CO3] / Ksp: ca and co3 in mol/kg, ksp in (mol/kg)^2.
 Add &alk=2150 to use that total alkalinity (µmol/kg) instead of the fixed 2300.
 The page with the sliders is public/index.html.
 
@@ -60,7 +61,9 @@ def api_ph():
     except ValueError as err:
         return jsonify(error=str(err)), 400
     result = oc.carbonate_system(values["co2"], values["temp"], values["sal"], alk=values["alk"] * 1e-6)
-    return jsonify(pH=float(result["pH"]), omega=float(result["omega"]), **values)
+    t, s = values["temp"], values["sal"]
+    return jsonify(pH=float(result["pH"]), omega=float(result["omega"]), ca=float(oc.calcium(s)),
+                   co3=float(result["co3"]), ksp=float(oc.ksp_aragonite(t, s)), **values)
 
 
 @app.get("/")

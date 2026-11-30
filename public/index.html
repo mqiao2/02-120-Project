@@ -55,6 +55,8 @@
     .orr-table thead th:first-child, .orr-table tbody th { text-align: left; font-weight: 400; }
     .orr-table td { text-align: right; white-space: nowrap; }
     .orr-summary { margin: .75rem 0 0; font-weight: 600; }
+    .orr-key { margin: .25rem 0 0; font-size: .875rem; color: var(--muted); }
+    .orr-key strong { color: var(--text); }
     .orr-sub { font-size: 1.0625rem; line-height: 1.3; margin: 1.75rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); }
     /* tabs: one panel at a time (public/tabs.js); without JavaScript the tab row stays hidden and both panels show */
     .tabs { display: flex; gap: .25rem; margin: 1rem 0 0; border-bottom: 1px solid var(--line); }
@@ -275,9 +277,10 @@
     </div>
 
     <section class="card orr-card" aria-labelledby="orr-title">
-      <h2 id="orr-title">How does this compare to the paper?</h2>
-      <p class="hint">This calculator's model, run at the CO₂ levels of Orr et al. (2005), <cite>Nature</cite> 437, 681–686,
-        the paper this project is based on.</p>
+      <h2 id="orr-title">How does this compare to published research?</h2>
+      <p class="hint">This calculator's model, run at the CO₂ levels of
+        <a href="https://doi.org/10.1038/nature04095" target="_blank" rel="noopener">Orr et al. (2005)</a>,
+        <cite>Nature</cite> 437, 681–686, the study this project is based on.</p>
       <div class="tabs" role="tablist" aria-label="Comparison with the paper" hidden>
         <button type="button" role="tab" id="orr-tab-model" aria-controls="orr-panel-model">Model vs paper</button>
         <button type="button" role="tab" id="orr-tab-later" aria-controls="orr-panel-later">20 years later</button>
@@ -297,6 +300,9 @@
         </tbody>
       </table>
       </div>
+      <p class="orr-key"><strong>Reading “Off by”:</strong> less carbonate than the paper (−) means the model makes the
+        water look <strong>more corrosive</strong> to shells than it is; more (+) means <strong>less corrosive</strong>.
+        In the drop rows, + means it <strong>exaggerates</strong> the acidification so far.</p>
       <div class="table-scroll">
       <table class="orr-table">
         <caption>Other results</caption>
@@ -311,8 +317,10 @@
       </table>
       </div>
       <p class="orr-summary">The model matches the paper's tropical carbonate in 1994 and 2100, but overstates its drop
-        since preindustrial times by about a quarter. In the Southern Ocean it is 8–10% low, and turns corrosive at
-        566 ppm: close to the paper's own equilibrium figure (550), well before its best estimate (635).</p>
+        since preindustrial times by about a quarter, so it exaggerates how much acidification has already happened.
+        In the Southern Ocean it is 8–10% low, so it makes that water look more corrosive than it is, and it turns
+        corrosive at 566 ppm: close to the paper's own equilibrium figure (550), well before its best estimate (635).
+        So near Antarctica the model leans pessimistic: real shells there likely have a little more time.</p>
       <details class="more">
         <summary>Why the differences</summary>
         <p class="note"><strong>Turning corrosive too early.</strong> The paper explains that assuming equilibrium

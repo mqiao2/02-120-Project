@@ -847,7 +847,9 @@ assert "keydown" not in js, "the globe should not take keyboard shortcuts"
 print("ok  the page has the globe (a labelled image, not a focus trap), the layer buttons, the turn and zoom buttons, "
       "the legend, a no-JavaScript message and a load-failure message")
 
-assert not re.search(r"https?://", page + js), "the page should not load anything from other websites"
+# Links the reader can click (to the paper) are fine: they load nothing. Everything else must be local.
+linkless = re.sub(r'<a href="https://doi\.org/[^"]+" target="_blank" rel="noopener">', "<a>", page)
+assert not re.search(r"https?://", linkless + js), "the page should not load anything from other websites"
 print("ok  nothing is loaded from other websites")
 
 # The globe finds the calculator's sliders by id and reads their limits from the page; the page must announce each estimate

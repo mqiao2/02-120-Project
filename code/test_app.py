@@ -344,4 +344,11 @@ else:
     assert page.index('id="calc-panel-chain"') > page.index('id="saturation"') and page.index('src="/tabs.js"') > page.index('id="calc-panel-chain"')
     print("ok  the two tabs under the result: Ω equation first, How CO₂ lowers carbonate second; tabs.js loads after both")
 
+# 16. The demonstration video link sits at the bottom of the page, after the CO2 graph and its future pathways
+foot = re.search(r'<footer class="site-footer">\s*<a href="(https://www\.youtube\.com/watch\?v=VIl_KQr4yT8)" '
+                 r'target="_blank" rel="noopener">Demonstration Video</a>\s*</footer>', page)
+assert foot and page.index('id="co2-ssp"') < foot.start() < page.index("</main>"), "video link at the bottom"
+assert page.index("</section>", page.index('id="co2-ssp"')) < foot.start(), "after the CO2 card"
+print("ok  'Demonstration Video' links to the YouTube video at the bottom of the page, under the future pathways")
+
 print("\nAll tests passed.")

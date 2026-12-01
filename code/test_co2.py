@@ -500,7 +500,7 @@ W_js, H_js = (int(re.search(rf'var W = (\d+), H = (\d+);', js).group(k)) for k i
 assert f'viewBox="0 0 {W_js} {H_js}"' in page, "the page's graph size must match co2chart.js"
 assert page.index('src="/co2chart.js"') > page.index('id="co2-status"')
 # Links the reader can click (to the paper) are fine: they load nothing. Everything else must be local.
-linkless = re.sub(r'<a href="https://doi\.org/[^"]+" target="_blank" rel="noopener">', "<a>", page)
+linkless = re.sub(r'<a href="https://(doi\.org/[^"]+|www\.youtube\.com/watch\?v=[\w-]+)" target="_blank" rel="noopener">', "<a>", page)
 assert not re.search(r"https?://", linkless + js), "nothing should be loaded from other websites"
 assert re.search(r'<select id="co2-ssp" autocomplete="off" disabled>\s*<option value="">None: measured CO₂ only</option>\s*</select>', page)
 assert page.index('id="co2-year"') < page.index('id="co2-ssp"') < page.index('id="co2-ssp-info"'), "the pathway box sits under the Year slider"
